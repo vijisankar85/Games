@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plant Maintenance Word Search</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #f5f5f0;
+    min-height: 100vh;
+    padding: 24px 16px;
+    color: #1a1a18;
+  }
+  .container { max-width: 860px; margin: 0 auto; }
+
+  header { margin-bottom: 24px; }
+  .badge {
+    display: inline-block; background: #1D9E75; color: #fff;
+    font-size: 11px; font-weight: 600; letter-spacing: 0.08em;
+    padding: 3px 10px; border-radius: 20px; margin-bottom: 10px;
+    text-transform: uppercase;
+  }
+  h1 { font-size: 28px; font-weight: 700; color: #1a1a18; margin-bottom: 4px; }
+  .subtitle { font-size: 15px; color: #5F5E5A; }
+
+  .score-row {
+    display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap;
+  }
+  .score-box {
+    background: #fff; border: 1px solid #e0dfd8; border-radius: 10px;
+    padding: 10px 18px; min-width: 100px;
+  }
+  .score-box .label { font-size: 11px; color: #888780; text-transform: uppercase; letter-spacing: 0.06em; }
+  .score-box .value { font-size: 24px; font-weight: 700; color: #1a1a18; }
+
+  .game-layout {
+    display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap;
+  }
+  .grid-wrap { overflow-x: auto; flex: 1; min-width: 280px; }
+
+  table.ws-grid { border-collapse: separate; border-spacing: 2px; }
+  table.ws-grid td {
+    width: 32px; height: 32px; text-align: center; vertical-align: middle;
+    font-size: 14px; font-weight: 600; cursor: pointer;
+    background: #fff; border: 1px solid #e0dfd8; border-radius: 5px;
+    color: #1a1a18; user-select: none; transition: background 0.1s;
+  }
+  table.ws-grid td:hover { background: #f0f0ea; }
+  td.selected { background: #85B7EB !important; color: #042C53 !important; border-color: #378ADD !important; }
+  td.found-0  { background: #5DCAA5 !important; color: #04342C !important; border-color: #1D9E75 !important; }
+  td.found-1  { background: #F0997B !important; color: #4A1B0C !important; border-color: #D85A30 !important; }
+  td.found-2  { background: #AFA9EC !important; color: #26215C !important; border-color: #7F77DD !important; }
+  td.found-3  { background: #EF9F27 !important; color: #412402 !important; border-color: #BA7517 !important; }
+  td.found-4  { background: #97C459 !important; color: #173404 !important; border-color: #639922 !important; }
+  td.found-5  { background: #ED93B1 !important; color: #4B1528 !important; border-color: #D4537E !important; }
+  td.found-6  { background: #85B7EB !important; color: #042C53 !important; border-color: #378ADD !important; }
+  td.found-7  { background: #F09595 !important; color: #501313 !important; border-color: #E24B4A !important; }
+  td.found-8  { background: #B4B2A9 !important; color: #2C2C2A !important; border-color: #888780 !important; }
+  td.found-9  { background: #5DCAA5 !important; color: #04342C !important; border-color: #1D9E75 !important; }
+  td.found-10 { background: #AFA9EC !important; color: #26215C !important; border-color: #7F77DD !important; }
+  td.found-11 { background: #EF9F27 !important; color: #412402 !important; border-color: #BA7517 !important; }
+
+  .word-panel { min-width: 200px; flex-shrink: 0; }
+  .word-panel h3 {
+    font-size: 11px; font-weight: 700; color: #888780;
+    text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 10px;
+  }
+  .word-item {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px; font-weight: 500; padding: 6px 10px;
+    background: #fff; border: 1px solid #e0dfd8; border-radius: 7px;
+    margin-bottom: 5px; color: #1a1a18; transition: all 0.2s;
+  }
+  .word-item.found { text-decoration: line-through; color: #B4B2A9; background: #f5f5f0; }
+  .word-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+  .info-panel { margin-top: 16px; }
+  .info-panel h3 {
+    font-size: 11px; font-weight: 700; color: #888780;
+    text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px;
+  }
+  .info-item {
+    font-size: 12px; color: #5F5E5A; padding: 5px 0;
+    border-bottom: 1px solid #f0f0ea; display: flex; gap: 8px;
+  }
+  .info-item strong { color: #1a1a18; min-width: 90px; }
+
+  .status-bar {
+    margin-top: 16px; padding: 10px 14px; border-radius: 8px;
+    font-size: 13px; font-weight: 500; min-height: 40px;
+    background: #fff; border: 1px solid #e0dfd8; color: #5F5E5A;
+  }
+  .status-bar.success { background: #E1F5EE; border-color: #1D9E75; color: #085041; }
+
+  .complete-banner {
+    display: none; margin-top: 16px; padding: 16px 20px;
+    background: linear-gradient(135deg, #E1F5EE, #EAF3DE);
+    border: 2px solid #1D9E75; border-radius: 12px;
+    text-align: center;
+  }
+  .complete-banner h2 { font-size: 20px; color: #085041; margin-bottom: 4px; }
+  .complete-banner p { font-size: 14px; color: #0F6E56; }
+
+  .btn-row { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+  button {
+    padding: 8px 18px; border-radius: 8px; font-size: 13px; font-weight: 600;
+    cursor: pointer; border: 1.5px solid #888780; background: #fff; color: #1a1a18;
+    transition: all 0.15s;
+  }
+  button:hover { background: #f0f0ea; }
+  button.primary { background: #1D9E75; border-color: #1D9E75; color: #fff; }
+  button.primary:hover { background: #0F6E56; }
+
+  footer {
+    margin-top: 28px; padding-top: 16px; border-top: 1px solid #e0dfd8;
+    font-size: 12px; color: #B4B2A9; text-align: center;
+  }
+
+  @media (max-width: 520px) {
+    table.ws-grid td { width: 22px; height: 22px; font-size: 11px; border-radius: 3px; }
+    h1 { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="badge">MSME Training Tool</div>
+    <h1>🏭 Plant Maintenance Word Search</h1>
+    <p class="subtitle">Find all 12 factory maintenance keywords — horizontal, vertical & diagonal!</p>
+  </header>
+
+  <div class="score-row">
+    <div class="score-box"><div class="label">Found</div><div class="value" id="found-count">0</div></div>
+    <div class="score-box"><div class="label">Remaining</div><div class="value" id="remain-count">12</div></div>
+    <div class="score-box"><div class="label">Time</div><div class="value" id="timer">0:00</div></div>
+  </div>
+
+  <div class="game-layout">
+    <div class="grid-wrap">
+      <table class="ws-grid" id="wsGrid"></table>
+      <div class="btn-row">
+        <button class="primary" onclick="initGame()">↺ New Game</button>
+        <button onclick="toggleHint()">💡 Hint</button>
+      </div>
+      <div class="status-bar" id="statusBar">Click and drag across letters to select a word!</div>
+      <div class="complete-banner" id="completeBanner">
+        <h2>🎉 Excellent Work!</h2>
+        <p>You found all 12 plant maintenance keywords!<br>Great job — your team knows their factory fundamentals!</p>
+      </div>
+    </div>
+
+    <div class="word-panel">
+      <h3>Find These Words</h3>
+      <div id="wordListEl"></div>
+
+      <div class="info-panel" style="margin-top:20px;">
+        <h3>Keyword Guide</h3>
+        <div id="keywordGuide"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer>Plant Maintenance Word Search &nbsp;|&nbsp; MSME Training Game &nbsp;|&nbsp; Share freely with your team</footer>
+</div>
+
+<script>
+const WORDS = [
+  "LUBRICATION","INSPECTION","BREAKDOWN","CALIBRATE",
+  "OVERHAUL","TOOLING","SAFETY","VIBRATION",
+  "PREVENTIVE","DOWNTIME","BEARING","FILTER"
+];
+
+const DEFINITIONS = {
+  LUBRICATION: "Reducing friction in machinery parts",
+  INSPECTION:  "Scheduled checks for wear & faults",
+  BREAKDOWN:   "Unplanned equipment failure/stoppage",
+  CALIBRATE:   "Ensuring instrument measurement accuracy",
+  OVERHAUL:    "Major equipment restoration & rebuild",
+  TOOLING:     "Cutting tools, jigs & fixtures",
+  SAFETY:      "Preventing workplace hazards & accidents",
+  VIBRATION:   "Early fault detection signal in machines",
+  PREVENTIVE:  "Maintenance done before failure occurs",
+  DOWNTIME:    "Lost production time due to stoppage",
+  BEARING:     "Critical rotating machine component",
+  FILTER:      "Protecting fluids & air from contaminants"
+};
+
+const DOT_COLORS = [
+  '#1D9E75','#D85A30','#7F77DD','#BA7517',
+  '#639922','#D4537E','#378ADD','#E24B4A',
+  '#888780','#1D9E75','#7F77DD','#BA7517'
+];
+
+const SIZE = 16;
+let grid = [], placed = [], selecting = false, startCell = null, currentSel = [], foundWords = new Set();
+let timerInterval = null, seconds = 0, hintActive = false;
+
+function makeGrid() { return Array.from({length:SIZE},()=>Array(SIZE).fill('')); }
+function directions() { return [[0,1],[1,0],[0,-1],[-1,0],[1,1],[1,-1],[-1,1],[-1,-1]]; }
+
+function placeWord(g, word) {
+  const dirs = directions();
+  let tries = 0;
+  while(tries++ < 400) {
+    const [dr,dc] = dirs[Math.floor(Math.random()*dirs.length)];
+    const r = Math.floor(Math.random()*SIZE), c = Math.floor(Math.random()*SIZE);
+    let ok = true, cells = [];
+    for(let i=0;i<word.length;i++){
+      const nr=r+dr*i, nc=c+dc*i;
+      if(nr<0||nr>=SIZE||nc<0||nc>=SIZE){ok=false;break;}
+      if(g[nr][nc]!==''&&g[nr][nc]!==word[i]){ok=false;break;}
+      cells.push([nr,nc]);
+    }
+    if(ok){ cells.forEach(([nr,nc],i)=>g[nr][nc]=word[i]); return cells; }
+  }
+  return null;
+}
+
+function fillRandom(g) {
+  const L='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  for(let r=0;r<SIZE;r++) for(let c=0;c<SIZE;c++)
+    if(!g[r][c]) g[r][c]=L[Math.floor(Math.random()*26)];
+}
+
+function startTimer() {
+  clearInterval(timerInterval); seconds=0; updateTimer();
+  timerInterval = setInterval(()=>{ seconds++; updateTimer(); }, 1000);
+}
+function updateTimer() {
+  const m=Math.floor(seconds/60), s=seconds%60;
+  document.getElementById('timer').textContent = m+':'+(s<10?'0':'')+s;
+}
+
+function initGame() {
+  grid=makeGrid(); placed=[]; foundWords=new Set(); hintActive=false;
+  WORDS.forEach((w,wi)=>{
+    const cells=placeWord(grid,w);
+    placed.push({word:w,cells:cells||[],colorIdx:wi});
+  });
+  fillRandom(grid);
+  renderGrid(); renderWordList(); renderGuide();
+  document.getElementById('found-count').textContent='0';
+  document.getElementById('remain-count').textContent='12';
+  document.getElementById('completeBanner').style.display='none';
+  document.getElementById('statusBar').className='status-bar';
+  document.getElementById('statusBar').textContent='Click and drag across letters to select a word!';
+  startTimer();
+}
+
+function renderGrid() {
+  const tbl=document.getElementById('wsGrid');
+  tbl.innerHTML='';
+  for(let r=0;r<SIZE;r++){
+    const tr=document.createElement('tr');
+    for(let c=0;c<SIZE;c++){
+      const td=document.createElement('td');
+      td.textContent=grid[r][c];
+      td.dataset.r=r; td.dataset.c=c;
+      td.addEventListener('mousedown',onDown);
+      td.addEventListener('mouseenter',onEnter);
+      td.addEventListener('touchstart',onTouchStart,{passive:true});
+      td.addEventListener('touchmove',onTouchMove,{passive:true});
+      tr.appendChild(td);
+    }
+    tbl.appendChild(tr);
+  }
+  document.addEventListener('mouseup',onUp);
+  document.addEventListener('touchend',onUp);
+}
+
+function renderWordList() {
+  const el=document.getElementById('wordListEl');
+  el.innerHTML='';
+  WORDS.forEach((w,i)=>{
+    const div=document.createElement('div');
+    div.className='word-item'+(foundWords.has(w)?' found':'');
+    div.id='word-'+w;
+    const dot=document.createElement('div');
+    dot.className='word-dot'; dot.style.background=DOT_COLORS[i];
+    div.appendChild(dot);
+    div.appendChild(document.createTextNode(w));
+    el.appendChild(div);
+  });
+}
+
+function renderGuide() {
+  const el=document.getElementById('keywordGuide');
+  el.innerHTML='';
+  WORDS.forEach(w=>{
+    const d=document.createElement('div');
+    d.className='info-item';
+    d.innerHTML='<strong>'+w+'</strong><span>'+DEFINITIONS[w]+'</span>';
+    el.appendChild(d);
+  });
+}
+
+function getCell(r,c){ return document.querySelector('td[data-r="'+r+'"][data-c="'+c+'"]'); }
+
+function getCellsInLine(r1,c1,r2,c2){
+  const dr=r2-r1, dc=c2-c1, len=Math.max(Math.abs(dr),Math.abs(dc));
+  if(len===0) return [[r1,c1]];
+  if(dr!==0&&dc!==0&&Math.abs(dr)!==Math.abs(dc)) return [[r1,c1]];
+  const sr=dr===0?0:dr/Math.abs(dr), sc=dc===0?0:dc/Math.abs(dc);
+  const cells=[];
+  for(let i=0;i<=len;i++) cells.push([r1+sr*i,c1+sc*i]);
+  return cells;
+}
+
+function clearSelection(){
+  currentSel.forEach(([r,c])=>{
+    const td=getCell(r,c);
+    if(td){ td.classList.remove('selected'); reApplyFound(td,r,c); }
+  });
+  currentSel=[];
+}
+
+function reApplyFound(td,r,c){
+  placed.forEach(({cells,colorIdx,word})=>{
+    if(foundWords.has(word)&&cells.some(([cr,cc])=>cr===r&&cc===c))
+      td.className='found-'+colorIdx;
+  });
+}
+
+function highlightSelection(cells){
+  clearSelection(); currentSel=cells;
+  cells.forEach(([r,c])=>{ const td=getCell(r,c); if(td) td.classList.add('selected'); });
+}
+
+function onDown(e){ selecting=true; startCell=[+e.target.dataset.r,+e.target.dataset.c]; highlightSelection([startCell]); }
+function onEnter(e){
+  if(!selecting||!startCell) return;
+  const r=+e.target.dataset.r, c=+e.target.dataset.c;
+  highlightSelection(getCellsInLine(startCell[0],startCell[1],r,c));
+}
+function onTouchStart(e){
+  const t=e.touches[0], el=document.elementFromPoint(t.clientX,t.clientY);
+  if(el&&el.tagName==='TD'){ selecting=true; startCell=[+el.dataset.r,+el.dataset.c]; highlightSelection([startCell]); }
+}
+function onTouchMove(e){
+  if(!selecting||!startCell) return;
+  const t=e.touches[0], el=document.elementFromPoint(t.clientX,t.clientY);
+  if(el&&el.tagName==='TD'){
+    highlightSelection(getCellsInLine(startCell[0],startCell[1],+el.dataset.r,+el.dataset.c));
+  }
+}
+function onUp(){
+  if(!selecting) return;
+  selecting=false; checkSelection(); startCell=null;
+}
+
+function checkSelection(){
+  const sel=currentSel.map(([r,c])=>grid[r][c]).join('');
+  const rev=sel.split('').reverse().join('');
+  let matchWord=null, matchIdx=-1;
+  WORDS.forEach((w,i)=>{
+    if(!foundWords.has(w)&&(sel===w||rev===w)){ matchWord=w; matchIdx=i; }
+  });
+  if(matchWord){
+    foundWords.add(matchWord);
+    currentSel.forEach(([r,c])=>{ const td=getCell(r,c); if(td) td.className='found-'+matchIdx; });
+    currentSel=[];
+    document.getElementById('word-'+matchWord).classList.add('found');
+    const sb=document.getElementById('statusBar');
+    sb.className='status-bar success';
+    sb.textContent='✓ Found: '+matchWord+' — '+DEFINITIONS[matchWord];
+    const fc=foundWords.size;
+    document.getElementById('found-count').textContent=fc;
+    document.getElementById('remain-count').textContent=12-fc;
+    if(fc===WORDS.length){
+      clearInterval(timerInterval);
+      document.getElementById('completeBanner').style.display='block';
+      sb.textContent='';
+    }
+  } else {
+    clearSelection();
+    const sb=document.getElementById('statusBar');
+    sb.className='status-bar';
+    if(sel.length>1) sb.textContent='Not a keyword — keep trying!';
+  }
+}
+
+function toggleHint(){
+  hintActive=!hintActive;
+  if(hintActive){
+    const notFound=placed.filter(p=>!foundWords.has(p.word));
+    if(notFound.length){
+      const pick=notFound[Math.floor(Math.random()*notFound.length)];
+      const sb=document.getElementById('statusBar');
+      sb.className='status-bar';
+      sb.textContent='💡 Hint: Look for "'+pick.word+'" — '+DEFINITIONS[pick.word];
+    }
+    setTimeout(()=>{ hintActive=false; },3000);
+  }
+}
+
+initGame();
+</script>
+</body>
+</html>
